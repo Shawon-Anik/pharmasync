@@ -1,0 +1,14 @@
+# AI usage log (requirement C11)
+
+Tool: Claude (Anthropic). Record every important prompt and every case where the output was wrong or incomplete.
+
+| # | Date | Prompt (short) | What the AI got wrong or left incomplete | How it was found | How it was fixed |
+|---|------|----------------|-------------------------------------------|------------------|------------------|
+| 1 | 2026-12-20 | Create the multi-module Maven skeleton | Used spring-boot-starter-web, which was renamed spring-boot-starter-webmvc in Spring Boot 4 | Checked the Spring Boot 4 release notes and migration guide | Replaced the starter name in head-office and branch-pos pom.xml |
+| 2 | | | | | |
+| 3 | | | | | |
+
+Other key prompts:
+
+- 2026-12-20: Asked for the domain model (pack hierarchy, batch states, FEFO strategy) for common-domain.
+- 2026-12-20: Asked AI to build the operation log, offline sale, sync client, head-office ledger and system tests. AI wrote them; the tests were mutation-checked (breaking idempotency and the recall rule made them fail).
