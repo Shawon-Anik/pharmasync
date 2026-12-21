@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PharmaSync Branch Counter</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #1b2733; }
+    header { background: #1d4e89; color: #fff; padding: 14px 24px; }
+    header h1 { margin: 0; font-size: 20px; }
+    main { padding: 16px 24px; max-width: 1200px; margin: 0 auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    section { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.12); margin-bottom: 16px; }
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    label { display: block; font-size: 12px; margin-top: 8px; color: #52606d; }
+    input, select { width: 100%; padding: 7px; box-sizing: border-box; border: 1px solid #c3ccd5; border-radius: 4px; }
+    button { margin-top: 12px; padding: 8px 16px; border: 0; border-radius: 4px; background: #1d4e89; color: #fff; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e4e9ee; }
+    th { background: #eef2f6; }
+    .ok { background: #dff3e4; border: 1px solid #8fd3a0; padding: 10px; border-radius: 4px; margin-bottom: 12px; }
+    .err { background: #fde3e3; border: 1px solid #f19b9b; padding: 10px; border-radius: 4px; margin-bottom: 12px; }
+    .dim td { color: #9aa5b1; }
+    .tag { font-size: 11px; padding: 2px 6px; border-radius: 10px; background: #e4e9ee; }
+    .hint { font-size: 12px; color: #52606d; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>PharmaSync Branch Counter - <span th:text="${view.branchId()}">BR1</span></h1>
+</header>
+<main>
+  <div class="ok" th:if="${message}" th:text="${message}"></div>
+  <div class="err" th:if="${error}" th:text="${error}"></div>
+
+  <div class="grid">
+    <section>
+      <h2>Sell</h2>
+      <form method="post" action="/sell">
+        <label>Medicine</label>
+        <select name="medicineId">
+          <option th:each="m : ${view.medicines()}" th:value="${m.id()}"
+                  th:text="${m.genericName() + ' ' + m.strength() + (m.prescriptionOnly() ? ' (prescription only)' : '')}">Paracetamol</option>
+        </select>
+        <label>Quantity (units)</label>
+        <input type="number" name="quantity" min="1" value="1" required>
+        <p class="hint">Prescription-only medicines need the three fields below.</p>
+        <label>Prescriber registration number</label>
+        <input type="text" name="prescriber">
+        <label>Patient name</label>
+        <input type="text" name="patient">
+        <label>Prescription date</label>
+        <input type="date" name="prescriptionDate">
+        <button type="submit">Sell</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Receive stock</h2>
+      <form method="post" action="/receive">
+        <label>Medicine</label>
+        <select name="medicineId">
+          <option th:each="m : ${view.medicines()}" th:value="${m.id()}"
+                  th:text="${m.genericName() + ' ' + m.strength()}">Paracetamol</option>
+        </select>
+        <label>Batch id</label>
+        <input type="text" name="batchId" required>
+        <label>Batch number</label>
+        <input type="text" name="batchNumber" required>
+        <label>Expiry date (last day of sale)</label>
+        <input type="date" name="expiry" required>
+        <label>Quantity (units)</label>
+        <input type="number" name="quantity" min="1" required>
+        <button type="submit">Receive</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Stock count</h2>
+      <form method="post" action="/count">
+        <label>Batch</label>
+        <select name="batchId">
+          <option th:each="b : ${view.batches()}" th:value="${b.batchId()}"
+                  th:text="${b.batchId() + ' - ' + b.medicine() + ' (' + b.quantity() + ')'}">B-P1</option>
+        </select>
+        <label>Counted quantity</label>
+        <input type="number" name="counted" min="0" required>
+        <button type="submit">Adjust</button>
+      </form>
+
+      <h2 style="margin-top:24px">Sync with head office</h2>
+      <p>Waiting to be sent: <b th:text="${view.pending()}">0</b><br>
+         Acknowledged up to: <span th:text="${view.acknowledged()}">0</span><br>
+         Central updates applied: <span th:text="${view.updateCursor()}">0</span></p>
+      <p class="hint" th:text="${view.lastSync()}">Not synced yet</p>
+      <form method="post" action="/sync"><button type="submit">Sync now</button></form>
+    </section>
+  </div>
+
+  <section>
+    <h2>Stock by batch</h2>
+    <table>
+      <tr><th>Batch</th><th>Medicine</th><th>Batch no.</th><th>Expiry</th><th>Quantity</th><th>State</th></tr>
+      <tr th:each="b : ${view.batches()}" th:classappend="${b.sellable()} ? '' : 'dim'">
+        <td th:text="${b.batchId()}">B-P1</td>
+        <td th:text="${b.medicine()}">Paracetamol</td>
+        <td th:text="${b.batchNumber()}">P-1</td>
+        <td th:text="${b.expiry()}">2027-01-01</td>
+        <td th:text="${b.quantity()}">100</td>
+        <td><span class="tag" th:text="${b.state()}">ACTIVE</span></td>
+      </tr>
+    </table>
+  </section>
+
+  <div class="grid">
+    <section>
+      <h2>Prices</h2>
+      <table>
+        <tr th:each="p : ${view.prices()}"><td th:text="${p.medicine()}">Paracetamol</td><td th:text="${p.price()}">5.00</td></tr>
+      </table>
+    </section>
+    <section>
+      <h2>Recent operations</h2>
+      <table>
+        <tr><th>#</th><th>Type</th><th>Batch</th><th>Qty</th><th>Price</th><th>Sent</th></tr>
+        <tr th:each="o : ${view.recent()}">
+          <td th:text="${o.sequence()}">1</td>
+          <td th:text="${o.type()}">SALE</td>
+          <td th:text="${o.batchId()}">B-P1</td>
+          <td th:text="${o.quantity()}">1</td>
+          <td th:text="${o.price()}">5.00</td>
+          <td th:text="${o.sent()} ? 'yes' : 'waiting'">waiting</td>
+        </tr>
+      </table>
+    </section>
+  </div>
+</main>
+</body>
+</html>

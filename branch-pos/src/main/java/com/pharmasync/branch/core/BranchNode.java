@@ -71,6 +71,8 @@ public final class BranchNode {
 
     public Batch batch(String batchId) { return batches.get(batchId); }
 
+    public List<Medicine> medicines() { return List.copyOf(catalogue.values()); }
+
     public Collection<Batch> batches() { return Collections.unmodifiableCollection(batches.values()); }
 
     public long onHand(String batchId) {
@@ -189,6 +191,31 @@ public final class BranchNode {
             }
             updateCursor = update.version();
         }
+    }
+
+    // ---------------------------------------------------------------- restart
+
+    /**
+     * Rebuilds the node after a restart from what was stored: every operation in order, the
+     * central updates received so far and the acknowledged position. The node must be new.
+     */
+    public void restore(List<Operation> operations, List<CentralUpdate> updates, long acknowledgedSequence) {
+        if (!log.all().isEmpty()) {
+            throw new IllegalStateException("Cannot restore into a node that already has operations");
+        }
+        for (Operation op : operations) {
+            Batch batch = findOrCreateBatch(op.medicineId(), op.batchId(), op.batchNumber(), op.expiryDate());
+            long delta = op.stockDelta();
+            if (delta > 0) {
+                batch.receive(delta);
+            } else if (delta < 0) {
+                batch.deduct(-delta);
+            }
+            log.append(op);
+            clock.observe(op.lamport());
+        }
+        applyCentralUpdates(updates);
+        log.acknowledge(acknowledgedSequence);
     }
 
     // ---------------------------------------------------------------- helpers

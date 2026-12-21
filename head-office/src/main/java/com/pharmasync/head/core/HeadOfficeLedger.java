@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -45,6 +46,10 @@ public final class HeadOfficeLedger implements SyncGateway {
         }
     }
 
+    /** What head office knows about a batch, taken from the operations it received. */
+    public record BatchInfo(String medicineId, String batchNumber, LocalDate expiryDate) { }
+
+    private final Map<String, BatchInfo> batchInfo = new HashMap<>();
     private final Set<String> seenOpIds = new HashSet<>();
     private final Map<String, BranchCursor> cursors = new HashMap<>();
     private final Map<String, Map<String, Long>> stock = new TreeMap<>();
@@ -93,6 +98,7 @@ public final class HeadOfficeLedger implements SyncGateway {
     private void apply(Operation op) {
         stock.computeIfAbsent(op.batchId(), k -> new TreeMap<>()).merge(op.branchId(), op.stockDelta(), Long::sum);
         operationCounts.merge(op.type(), 1L, Long::sum);
+        batchInfo.putIfAbsent(op.batchId(), new BatchInfo(op.medicineId(), op.batchNumber(), op.expiryDate()));
 
         switch (op.type()) {
             case TRANSFER_OUT -> transferOut.merge(op.batchId(), op.quantity(), Long::sum);
@@ -183,6 +189,23 @@ public final class HeadOfficeLedger implements SyncGateway {
     }
 
     public long operationsReceived() { return seenOpIds.size(); }
+
+    public Optional<BatchInfo> batchInfo(String batchId) { return Optional.ofNullable(batchInfo.get(batchId)); }
+
+    public boolean isRecalled(String batchId) { return recalledAt.containsKey(batchId); }
+
+    /** Copy of stock per batch and branch, for dashboards. */
+    public Map<String, Map<String, Long>> stockSnapshot() {
+        Map<String, Map<String, Long>> copy = new TreeMap<>();
+        stock.forEach((batchId, byBranch) -> copy.put(batchId, new TreeMap<>(byBranch)));
+        return copy;
+    }
+
+    public Map<String, Long> contiguousSequences() {
+        Map<String, Long> copy = new TreeMap<>();
+        cursors.forEach((branch, cursor) -> copy.put(branch, cursor.contiguous));
+        return copy;
+    }
 
     public long duplicatesIgnored() { return duplicatesIgnored; }
 

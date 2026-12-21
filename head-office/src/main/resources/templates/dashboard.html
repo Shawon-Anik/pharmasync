@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PharmaSync Head Office</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #1b2733; }
+    header { background: #3b2a63; color: #fff; padding: 14px 24px; }
+    header h1 { margin: 0; font-size: 20px; }
+    main { padding: 16px 24px; max-width: 1200px; margin: 0 auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .kpi { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+    .kpi div { background: #fff; padding: 12px 18px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .kpi b { display: block; font-size: 22px; }
+    section { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.12); margin-bottom: 16px; }
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    label { display: block; font-size: 12px; margin-top: 8px; color: #52606d; }
+    input { width: 100%; padding: 7px; box-sizing: border-box; border: 1px solid #c3ccd5; border-radius: 4px; }
+    button { margin-top: 12px; padding: 8px 16px; border: 0; border-radius: 4px; background: #3b2a63; color: #fff; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e4e9ee; }
+    th { background: #eef2f6; }
+    .ok { background: #dff3e4; border: 1px solid #8fd3a0; padding: 10px; border-radius: 4px; margin-bottom: 12px; }
+    .err { background: #fde3e3; border: 1px solid #f19b9b; padding: 10px; border-radius: 4px; margin-bottom: 12px; }
+    .tag { font-size: 11px; padding: 2px 6px; border-radius: 10px; background: #f6d0d0; }
+    .empty { color: #7b8794; font-size: 13px; }
+  </style>
+</head>
+<body>
+<header><h1>PharmaSync Head Office</h1></header>
+<main>
+  <div class="ok" th:if="${message}" th:text="${message}"></div>
+  <div class="err" th:if="${error}" th:text="${error}"></div>
+
+  <div class="kpi">
+    <div><b th:text="${view.operationsReceived()}">0</b>operations received</div>
+    <div><b th:text="${view.duplicatesIgnored()}">0</b>duplicates ignored</div>
+    <div><b th:text="${view.updatesPublished()}">0</b>central updates</div>
+    <div><b th:text="${view.prescriptionSales()}">0</b>prescription sales</div>
+    <div><b th:text="${view.expiredSales().size()}">0</b>expired sales (target 0)</div>
+  </div>
+
+  <div class="grid">
+    <section>
+      <h2>Recall a batch</h2>
+      <form method="post" action="/recall">
+        <label>Batch id</label>
+        <input type="text" name="batchId" placeholder="B-P1" required>
+        <button type="submit">Publish recall</button>
+      </form>
+    </section>
+    <section>
+      <h2>Change a price</h2>
+      <form method="post" action="/price">
+        <label>Medicine id</label>
+        <input type="text" name="medicineId" placeholder="m-para" required>
+        <label>New price per unit (paisa)</label>
+        <input type="number" name="priceMinor" min="1" required>
+        <button type="submit">Publish price</button>
+      </form>
+    </section>
+    <section>
+      <h2>Branches</h2>
+      <p class="empty" th:if="${view.branches().isEmpty()}">No branch has synced yet.</p>
+      <table th:unless="${view.branches().isEmpty()}">
+        <tr><th>Branch</th><th>Received up to operation</th></tr>
+        <tr th:each="b : ${view.branches()}"><td th:text="${b.branchId()}">BR1</td><td th:text="${b.acknowledgedSequence()}">0</td></tr>
+      </table>
+    </section>
+  </div>
+
+  <section>
+    <h2>Stock by batch and branch</h2>
+    <p class="empty" th:if="${view.stock().isEmpty()}">Nothing received yet. Press Sync now on a branch.</p>
+    <table th:unless="${view.stock().isEmpty()}">
+      <tr><th>Batch</th><th>Medicine</th><th>Batch no.</th><th>Expiry</th><th>Branch</th><th>Quantity</th><th></th></tr>
+      <tr th:each="s : ${view.stock()}">
+        <td th:text="${s.batchId()}">B-P1</td>
+        <td th:text="${s.medicineId()}">m-para</td>
+        <td th:text="${s.batchNumber()}">P-1</td>
+        <td th:text="${s.expiry()}">2027-01-01</td>
+        <td th:text="${s.branchId()}">BR1</td>
+        <td th:text="${s.quantity()}">100</td>
+        <td><span class="tag" th:if="${s.recalled()}">RECALLED</span></td>
+      </tr>
+    </table>
+  </section>
+
+  <div class="grid">
+    <section>
+      <h2>Sales after a recall</h2>
+      <p class="empty" th:if="${view.recallSales().isEmpty()}">None.</p>
+      <table th:unless="${view.recallSales().isEmpty()}">
+        <tr><th>Branch</th><th>Batch</th><th>Qty</th><th>Time</th></tr>
+        <tr th:each="f : ${view.recallSales()}"><td th:text="${f.branchId()}">BR1</td><td th:text="${f.batchId()}">B-P1</td><td th:text="${f.quantity()}">1</td><td th:text="${f.occurredAt()}">t</td></tr>
+      </table>
+    </section>
+    <section>
+      <h2>Price differences</h2>
+      <p class="empty" th:if="${view.priceDifferences().isEmpty()}">None.</p>
+      <table th:unless="${view.priceDifferences().isEmpty()}">
+        <tr><th>Branch</th><th>Medicine</th><th>Sold at</th><th>Central price</th><th>Qty</th></tr>
+        <tr th:each="d : ${view.priceDifferences()}"><td th:text="${d.branchId()}">BR1</td><td th:text="${d.medicineId()}">m-para</td><td th:text="${d.soldPriceMinor()}">500</td><td th:text="${d.centralPriceMinor()}">600</td><td th:text="${d.quantity()}">1</td></tr>
+      </table>
+    </section>
+    <section>
+      <h2>Stock count tasks</h2>
+      <p class="empty" th:if="${view.countTasks().isEmpty()}">None.</p>
+      <table th:unless="${view.countTasks().isEmpty()}">
+        <tr><th>Branch</th><th>Batch</th><th>System stock</th></tr>
+        <tr th:each="t : ${view.countTasks()}"><td th:text="${t.branchId()}">BR1</td><td th:text="${t.batchId()}">B-P1</td><td th:text="${t.systemStock()}">-5</td></tr>
+      </table>
+    </section>
+  </div>
+</main>
+</body>
+</html>

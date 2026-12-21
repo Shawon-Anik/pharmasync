@@ -12,3 +12,4 @@ Other key prompts:
 
 - 2026-12-20: Asked for the domain model (pack hierarchy, batch states, FEFO strategy) for common-domain.
 - 2026-12-20: Asked AI to build the operation log, offline sale, sync client, head-office ledger and system tests. AI wrote them; the tests were mutation-checked (breaking idempotency and the recall rule made them fail).
+- 2026-12-21: Asked AI for the Spring layer (H2 store, REST sync, counter screen, head-office dashboard). AI could not run Spring or Maven in its own environment, so only the plain-Java parts were tested there; the Spring parts were checked against hand-written stubs and must be confirmed by running on the laptop.
