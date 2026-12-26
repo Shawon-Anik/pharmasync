@@ -2,6 +2,7 @@ package com.pharmasync.branch.service;
 
 import com.pharmasync.branch.config.BranchProperties;
 import com.pharmasync.branch.core.BranchNode;
+import com.pharmasync.branch.core.BranchReports;
 import com.pharmasync.branch.core.Link;
 import com.pharmasync.branch.core.SyncClient;
 import com.pharmasync.branch.core.SyncResult;
@@ -158,6 +159,45 @@ public class BranchService {
                 .toList();
         return new BranchView(node.branchId(), medicines, batches, recent, prices,
                 node.log().pendingCount(), acknowledged, node.updateCursor(), lastSync);
+    }
+
+    public record ExpiringRow(String batchId, String medicine, LocalDate expiry, long quantity) { }
+
+    public record RegisterRow(Instant at, String medicine, String batchId, long quantity,
+                              String prescriber, String patient, LocalDate prescriptionDate) { }
+
+    public record ReorderRow(String medicine, long sold, long sellable, long suggested) { }
+
+    public record ReportView(List<ExpiringRow> expiring, List<RegisterRow> register,
+                             List<ReorderRow> reorder) { }
+
+    /** Demo assumptions for FR9: one supplier lead time and one safety stock for all products. */
+    private static final int LEAD_DAYS = 7;
+    private static final long SAFETY_STOCK = 500;
+
+    public synchronized ReportView reports() {
+        Instant now = now();
+        List<Operation> all = node.log().all();
+        var expiring = BranchReports.expiringSoon(node.batches(), LocalDate.ofInstant(now, ZoneOffset.UTC))
+                .stream()
+                .map(b -> new ExpiringRow(b.getId(), nameOf(b.getMedicineId()), b.getExpiryDate(),
+                        b.getQuantityOnHand()))
+                .toList();
+        var register = BranchReports.prescriptionRegister(all).stream()
+                .map(o -> new RegisterRow(o.occurredAt(), nameOf(o.medicineId()), o.batchId(), o.quantity(),
+                        o.prescription().prescriberRegistrationNumber(), o.prescription().patientName(),
+                        o.prescription().prescriptionDate()))
+                .toList();
+        var reorder = node.medicines().stream()
+                .sorted(Comparator.comparing(Medicine::genericName))
+                .map(m -> {
+                    long sold = BranchReports.soldSince(all, m.id(), now);
+                    long sellable = BranchReports.sellableStock(node.batches(), m.id(), now);
+                    return new ReorderRow(nameOf(m.id()), sold, sellable,
+                            BranchReports.suggestedOrder(sold, sellable, LEAD_DAYS, SAFETY_STOCK));
+                })
+                .toList();
+        return new ReportView(expiring, register, reorder);
     }
 
     // ---------------------------------------------------------------- helpers

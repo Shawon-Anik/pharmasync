@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Branch reports</title>
+<style>body{font-family:sans-serif;margin:24px}table{border-collapse:collapse;margin-bottom:24px}th,td{border:1px solid #bbc;padding:6px 10px}th{background:#eee}</style>
+</head>
+<body>
+<p><a href="/">Back to counter</a></p>
+<h2>Expiring within 90 days</h2>
+<table>
+<tr><th>Batch</th><th>Medicine</th><th>Expiry</th><th>Quantity</th></tr>
+<tr th:each="r : ${report.expiring}"><td th:text="${r.batchId}"></td><td th:text="${r.medicine}"></td><td th:text="${r.expiry}"></td><td th:text="${r.quantity}"></td></tr>
+<tr th:if="${report.expiring.isEmpty()}"><td colspan="4">No batch expires within 90 days</td></tr>
+</table>
+<h2>Prescription register</h2>
+<table>
+<tr><th>Time (UTC)</th><th>Medicine</th><th>Batch</th><th>Quantity</th><th>Prescriber</th><th>Patient</th><th>Prescription date</th></tr>
+<tr th:each="r : ${report.register}"><td th:text="${r.at}"></td><td th:text="${r.medicine}"></td><td th:text="${r.batchId}"></td><td th:text="${r.quantity}"></td><td th:text="${r.prescriber}"></td><td th:text="${r.patient}"></td><td th:text="${r.prescriptionDate}"></td></tr>
+<tr th:if="${report.register.isEmpty()}"><td colspan="7">No prescription sales yet</td></tr>
+</table>
+<h2>Reorder suggestion</h2>
+<p>Lead time 7 days, safety stock 500 units.</p>
+<table>
+<tr><th>Medicine</th><th>Sold in 30 days</th><th>Sellable stock</th><th>Suggested order</th></tr>
+<tr th:each="r : ${report.reorder}"><td th:text="${r.medicine}"></td><td th:text="${r.sold}"></td><td th:text="${r.sellable}"></td><td th:text="${r.suggested}"></td></tr>
+</table>
+</body>
+</html>
