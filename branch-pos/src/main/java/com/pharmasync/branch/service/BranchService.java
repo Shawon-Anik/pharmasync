@@ -106,6 +106,34 @@ public class BranchService {
         return "Stock of " + batchId + " adjusted by " + op.quantity();
     }
 
+    public synchronized String returnSale(String batchId, long quantity) {
+        long max = BranchReports.returnable(node.log().all(), batchId);
+        if (quantity <= 0 || quantity > max) {
+            throw new IllegalArgumentException("Return must be between 1 and " + max + " for batch " + batchId);
+        }
+        save(node.returnItem(batchId, quantity, now()));
+        return "Returned " + quantity + " units to batch " + batchId;
+    }
+
+    public synchronized String transferOut(String batchId, long quantity, String toBranchId) {
+        String to = toBranchId.trim();
+        if (to.isEmpty() || to.equalsIgnoreCase(node.branchId())) {
+            throw new IllegalArgumentException("Choose a different destination branch");
+        }
+        Batch batch = node.batch(batchId);
+        if (batch == null || !batch.isSellableOn(LocalDate.now(ZoneOffset.UTC))) {
+            throw new IllegalArgumentException("Batch " + batchId + " is unknown, empty, expired or blocked");
+        }
+        save(node.transferOut(batchId, quantity, to, now()));
+        return "Dispatched " + quantity + " units of " + batchId + " to " + to;
+    }
+
+    public synchronized String transferIn(String medicineId, String batchId, String batchNumber,
+                                          LocalDate expiry, long quantity, String fromBranchId) {
+        save(node.transferIn(medicineId, batchId, batchNumber, expiry, quantity, fromBranchId.trim(), now()));
+        return "Received transfer of " + quantity + " units of " + batchId + " from " + fromBranchId;
+    }
+
     /** Pushes pending operations to head office and pulls recalls and price changes. */
     public synchronized String sync() {
         SyncGateway recording = new SyncGateway() {

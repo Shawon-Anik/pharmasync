@@ -49,6 +49,15 @@ public final class BranchReports {
                 .sum();
     }
 
+    /** Units of a batch that were sold and not yet returned; a return may not exceed this. */
+    public static long returnable(List<Operation> operations, String batchId) {
+        return operations.stream()
+                .filter(o -> o.batchId().equals(batchId))
+                .mapToLong(o -> o.type() == OperationType.SALE ? o.quantity()
+                        : o.type() == OperationType.RETURN ? -o.quantity() : 0)
+                .sum();
+    }
+
     /** Demand during the supplier lead time, plus safety stock, minus what can be sold now. */
     public static long suggestedOrder(long sold, long sellable, int leadDays, long safetyStock) {
         long leadDemand = (sold * leadDays + VELOCITY_DAYS - 1) / VELOCITY_DAYS;

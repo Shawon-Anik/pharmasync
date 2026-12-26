@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Returns and transfers</title>
+<style>body{font-family:sans-serif;margin:24px}input,select,button{margin:4px 6px 4px 0;padding:6px}</style>
+</head>
+<body>
+<p><a href="/">Back to counter</a></p>
+<p th:if="${message}" th:text="${message}" style="color:green"></p>
+<p th:if="${error}" th:text="${error}" style="color:red"></p>
+<h2>Customer return</h2>
+<form method="post" action="/return">
+  <select name="batchId"><option th:each="b : ${view.batches()}" th:value="${b.batchId()}" th:text="${b.batchId() + ' - ' + b.medicine()}"></option></select>
+  <input type="number" name="quantity" min="1" placeholder="Quantity" required>
+  <button>Return</button>
+</form>
+<h2>Dispatch to another branch</h2>
+<form method="post" action="/transfer-out">
+  <select name="batchId"><option th:each="b : ${view.batches()}" th:value="${b.batchId()}" th:text="${b.batchId() + ' - ' + b.medicine()}"></option></select>
+  <input type="number" name="quantity" min="1" placeholder="Quantity" required>
+  <input name="toBranchId" placeholder="To branch, e.g. BR2" required>
+  <button>Dispatch</button>
+</form>
+<h2>Receive a transfer</h2>
+<form method="post" action="/transfer-in">
+  <select name="medicineId"><option th:each="m : ${view.medicines()}" th:value="${m.id()}" th:text="${m.genericName()}"></option></select>
+  <input name="batchId" placeholder="Batch ID" required>
+  <input name="batchNumber" placeholder="Batch number" required>
+  <input type="date" name="expiry" required>
+  <input type="number" name="quantity" min="1" placeholder="Quantity" required>
+  <input name="fromBranchId" placeholder="From branch" required>
+  <button>Receive</button>
+</form>
+</body>
+</html>
