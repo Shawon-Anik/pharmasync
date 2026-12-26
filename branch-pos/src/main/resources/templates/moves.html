@@ -3,12 +3,38 @@
 <head>
 <meta charset="UTF-8">
 <title>Returns and transfers</title>
-<style>body{font-family:sans-serif;margin:24px}input,select,button{margin:4px 6px 4px 0;padding:6px}</style>
+<style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #1b2733; }
+    header { background: #1d4e89; color: #fff; padding: 14px 24px; }
+    header h1 { margin: 0; font-size: 20px; }
+    main { padding: 16px 24px; max-width: 1200px; margin: 0 auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    section { background: #fff; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.12); margin-bottom: 16px; }
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    label { display: block; font-size: 12px; margin-top: 8px; color: #52606d; }
+    input, select { width: 100%; padding: 7px; box-sizing: border-box; border: 1px solid #c3ccd5; border-radius: 4px; }
+    button { margin-top: 12px; padding: 8px 16px; border: 0; border-radius: 4px; background: #1d4e89; color: #fff; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e4e9ee; }
+    th { background: #eef2f6; }
+    .ok { background: #dff3e4; border: 1px solid #8fd3a0; padding: 10px; border-radius: 4px; margin-bottom: 12px; }
+    .err { background: #fde3e3; border: 1px solid #f19b9b; padding: 10px; border-radius: 4px; margin-bottom: 12px; }
+    .dim td { color: #9aa5b1; }
+    .tag { font-size: 11px; padding: 2px 6px; border-radius: 10px; background: #e4e9ee; }
+    .hint { font-size: 12px; color: #52606d; }
+    main > h2 { margin-top: 20px; }
+    table, form { background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.12); margin-bottom: 16px; }
+    form { padding: 16px; }
+    form input, form select { width: auto; margin-right: 8px; }
+    form button { margin-top: 0; }
+  </style>
 </head>
 <body>
+<header><h1>PharmaSync Returns and Transfers</h1></header>
+<main>
 <p><a href="/">Back to counter</a></p>
-<p th:if="${message}" th:text="${message}" style="color:green"></p>
-<p th:if="${error}" th:text="${error}" style="color:red"></p>
+<div class="ok" th:if="${message}" th:text="${message}"></div>
+<div class="err" th:if="${error}" th:text="${error}"></div>
 <h2>Customer return</h2>
 <form method="post" action="/return">
   <select name="batchId"><option th:each="b : ${view.batches()}" th:value="${b.batchId()}" th:text="${b.batchId() + ' - ' + b.medicine()}"></option></select>
@@ -32,5 +58,6 @@
   <input name="fromBranchId" placeholder="From branch" required>
   <button>Receive</button>
 </form>
+</main>
 </body>
 </html>
