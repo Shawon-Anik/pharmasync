@@ -113,6 +113,15 @@ public class HeadOfficeService {
                 ledger.operationsReceived(), ledger.duplicatesIgnored(), ledger.updatesSince(0).size());
     }
 
+    /** FR7: one report per recalled batch. */
+    public synchronized List<Reports.RecallReport> recallReports() {
+        return ledger.stockSnapshot().keySet().stream()
+                .filter(ledger::isRecalled)
+                .sorted()
+                .map(ledger::recallReport)
+                .toList();
+    }
+
     private static Instant now() {
         return Instant.now().truncatedTo(ChronoUnit.MILLIS);
     }

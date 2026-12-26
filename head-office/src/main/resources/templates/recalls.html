@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Recall report</title>
+<style>body{font-family:sans-serif;margin:24px}table{border-collapse:collapse}th,td{border:1px solid #bbc;padding:6px 10px}th{background:#eee}</style>
+</head>
+<body>
+<p><a href="/">Back to dashboard</a></p>
+<h2>Recall report</h2>
+<p th:if="${reports.isEmpty()}">No batch has been recalled</p>
+<div th:each="r : ${reports}">
+  <h3 th:text="'Batch ' + ${r.batchId()}"></h3>
+  <p th:text="'Recalled at (UTC): ' + ${r.recalledAt()}"></p>
+  <p th:text="'Units sold after the recall time: ' + ${r.unitsSoldAfterRecall()}"></p>
+  <table>
+    <tr><th>Branch</th><th>Quantity on hand</th></tr>
+    <tr th:each="e : ${r.onHandByBranch()}"><td th:text="${e.key}"></td><td th:text="${e.value}"></td></tr>
+  </table>
+</div>
+</body>
+</html>
